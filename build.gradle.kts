@@ -42,6 +42,13 @@ subprojects {
 		disableConfig.set(true)
 	}
 
+	// Disable volatile manifest attributes (Built-Date, Built-Host, Built-By) so the
+	// generated META-INF/MANIFEST.MF is stable across builds and downstream tasks
+	// (Javadoc, Test, …) that have it on their classpath remain cacheable.
+	project.extensions.getByType(com.coditory.gradle.manifest.ManifestPluginExtension::class).apply {
+		buildAttributes = false
+	}
+
 	project.extensions.getByType(JmhParameters::class).apply {
 		iterations.set(4)
 		fork.set(1)
@@ -205,6 +212,10 @@ subprojects {
 				this as StandardJavadocDocletOptions
 				locale = "en"
 
+				// Suppress the generation timestamp javadoc embeds by default so the HTML
+				// outputs are reproducible across builds — otherwise the task is VOLATILE.
+				addBooleanOption("notimestamp", true)
+
 				// additional javadoc tags
 				tags = listOf(
 					"apiNote:a:API Note:",
@@ -223,7 +234,8 @@ subprojects {
 				title = "${project.name} (v${project.version})"
 				windowTitle = "${project.name} (v${project.version})"
 				encoding = "UTF-8"
-				overview = file("$rootDir/buildSrc/overview-single.html").absolutePath
+				// Use a workspace-relative path so the cache key is machine-independent.
+				overview = project.relativePath(rootProject.file("buildSrc/overview-single.html"))
 				this as StandardJavadocDocletOptions
 				// hide javadoc warnings (a lot from delombok)
 				addStringOption("Xdoclint:none", "-quiet")
@@ -252,7 +264,8 @@ tasks.register<Javadoc>("aggregateJavadoc") {
 		windowTitle = "${rootProject.name} (v${project.version})"
 		encoding = "UTF-8"
 		this as StandardJavadocDocletOptions
-		overview = file("${rootDir}/buildSrc/overview-general.html").absolutePath
+		// Use a workspace-relative path so the cache key is machine-independent.
+		overview = project.relativePath(rootProject.file("buildSrc/overview-general.html"))
 		group("Common", "com.github.twitch4j.common*")
 		group("Core", "com.github.twitch4j", "com.github.twitch4j.domain*", "com.github.twitch4j.events*", "com.github.twitch4j.modules*")
 		group("Auth", "com.github.twitch4j.auth*")
