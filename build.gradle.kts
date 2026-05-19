@@ -232,7 +232,8 @@ subprojects {
 				title = "${project.name} (v${project.version})"
 				windowTitle = "${project.name} (v${project.version})"
 				encoding = "UTF-8"
-				overview = file("$rootDir/buildSrc/overview-single.html").absolutePath
+				// Use a project-relative path so the value is stable across checkouts (build caching).
+				overview = file("$rootDir/buildSrc/overview-single.html").relativeTo(projectDir).path
 				this as StandardJavadocDocletOptions
 				// hide javadoc warnings (a lot from delombok)
 				addStringOption("Xdoclint:none", "-quiet")
