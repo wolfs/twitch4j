@@ -47,6 +47,13 @@ subprojects {
 		fork.set(1)
 	}
 
+	// Disable volatile build attributes (Built-Date, Built-Host, Built-By) so that
+	// META-INF/MANIFEST.MF is stable across builds — it ends up on the javadoc
+	// classpath and caused VOLATILE cache misses on all javadoc tasks.
+	project.extensions.getByType(com.coditory.gradle.manifest.ManifestPluginExtension::class).apply {
+		buildAttributes = false
+	}
+
 	// Source Compatibility
 	java {
 		sourceCompatibility = JavaVersion.VERSION_1_8
@@ -204,6 +211,8 @@ subprojects {
 			options {
 				this as StandardJavadocDocletOptions
 				locale = "en"
+				// Suppress HTML generation timestamp so outputs are reproducible (build caching).
+				addBooleanOption("notimestamp", true)
 
 				// additional javadoc tags
 				tags = listOf(
